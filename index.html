@@ -278,6 +278,21 @@
   .petal{position:fixed;top:-30px;z-index:30;pointer-events:none;animation:fall linear forwards}
   @keyframes fall{to{transform:translate(var(--dx),110vh) rotate(var(--rot));opacity:.15}}
 
+
+  /* ---------- versión para imprimir (?imprimir=1) : tarjeta 4 x 9 in ---------- */
+  @page{margin:0}
+  body.print{background:#fff;overflow:visible}
+  body.print::before,.print .scene,.print .scroll-cue,.print section.block,.print footer,.print .fab,.print .lights,.print .bokeh{display:none!important}
+  .print main{opacity:1;transition:none}
+  .print .hero{padding:0;min-height:0;display:block}
+  .print .card{width:470px;height:1057px;margin:0;box-shadow:none;opacity:1;transform:none;transition:none;border-radius:0;
+    display:flex;flex-direction:column;justify-content:center;padding:0 44px}
+  .print .seq{opacity:1;transform:none;transition:none}
+  .print .greet{font-style:normal;margin-bottom:18px}
+  .print .greet .for{display:block;font-family:"Montserrat",sans-serif;font-size:9.5px;letter-spacing:.3em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+  .print .greet .guest{display:block;font-family:"Great Vibes",cursive;font-size:29px;line-height:1.15;color:var(--green-ink)}
+  .print .greet::after{content:"";display:block;width:90px;height:1px;margin:12px auto 0;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.2s!important}}
 </style>
 </head>
@@ -522,7 +537,13 @@ $('mono').textContent = BODA.iniciales.replace(/\s/g,'');
 $('sealText').textContent = BODA.iniciales.replace(/\s/g,'');
 $('mapBtn').href = BODA.mapsUrl;
 $('toLine').innerHTML = invitado ? `Para<b>${esc(invitado)}</b>` : `Para ti, con mucho cariño`;
-if (invitado) $('greet').innerHTML = `Querido(s) ${esc(invitado)}`; else $('greet').remove();
+const PRINT = params.has('imprimir');
+if (PRINT){
+  document.body.classList.add('print'); document.body.classList.remove('locked');
+  $('main').classList.add('visible');
+}
+if (invitado) $('greet').innerHTML = PRINT ? `<span class="for">Invitación especial para</span><span class="guest">${esc(invitado).split(/\s*&amp;\s*/).join('<br>&amp; ')}</span>` : `Querido(s) ${esc(invitado)}`;
+else $('greet').remove();
 if (pases) { $('passes').hidden = false; $('passes').innerHTML = `Hemos reservado <b>${esc(pases)}</b> ${pases === '1' ? 'lugar' : 'lugares'} para ti`; }
 $('rsvpBy').textContent = BODA.confirmarAntes ? `Antes del ${BODA.confirmarAntes}` : '';
 const first = n => n.trim().split(/\s+/)[0];

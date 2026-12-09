@@ -293,6 +293,22 @@
   .print .greet .guest{display:block;font-family:"Great Vibes",cursive;font-size:29px;line-height:1.15;color:var(--green-ink)}
   .print .greet::after{content:"";display:block;width:90px;height:1px;margin:12px auto 0;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
 
+  /* ---------- impresión 5 x 7 in (?imprimir=5x7) ---------- */
+  .p57 .card{width:600px;height:840px;padding:0 84px}
+  .p57 .card .leaves{width:250px}
+  .p57 .greet{margin-bottom:12px}
+  .p57 .greet .guest{font-size:30px}
+  .p57 .greet::after{margin-top:9px}
+  .p57 .caps{font-size:11.5px;line-height:1.8}
+  .p57 .names{font-size:54px;margin:12px 0 14px;line-height:1}
+  .p57 .names .ln{margin-top:7px;font-size:11px}
+  .p57 .amp{margin:6px 0 8px}
+  .p57 .date{margin:16px 0 14px}
+  .p57 .date .day{font-size:48px}
+  .p57 .heart-div{margin:6px auto}
+  .p57 .place{margin-top:12px}
+  .p57 .quote{font-size:28px;margin-top:14px;line-height:1.25}
+
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.2s!important}}
 </style>
 </head>
@@ -540,6 +556,7 @@ $('toLine').innerHTML = invitado ? `Para<b>${esc(invitado)}</b>` : `Para ti, con
 const PRINT = params.has('imprimir');
 if (PRINT){
   document.body.classList.add('print'); document.body.classList.remove('locked');
+  if (params.get('imprimir') === '5x7') document.body.classList.add('p57');
   $('main').classList.add('visible');
 }
 if (invitado) $('greet').innerHTML = PRINT ? `<span class="for">Invitación especial para</span><span class="guest">${esc(invitado).split(/\s*&amp;\s*/).join('<br>&amp; ')}</span>` : `Querido(s) ${esc(invitado)}`;

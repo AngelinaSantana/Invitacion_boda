@@ -309,6 +309,26 @@
   .p57 .place{margin-top:12px}
   .p57 .quote{font-size:28px;margin-top:14px;line-height:1.25}
 
+  /* ---------- reverso impreso (?imprimir=5x7&cara=reverso) ---------- */
+  .card.back{display:none}
+  .print.reverso #card{display:none}
+  .print.reverso .card.back{display:flex;opacity:1;transform:none}
+  .card.back .leaves.tr{top:-10px;right:-12px;transform:scaleX(-1)}
+  .card.back .leaves.bl{bottom:-10px;left:-12px;transform:scaleY(-1)}
+  .p57 .card.back .leaves{width:230px}
+  .b-sprig{width:150px;margin:0 auto 4px}
+  .b-title{font-family:"Great Vibes",cursive;font-weight:400;font-size:58px;color:var(--green-ink);line-height:1.05}
+  .b-text{font-family:"Cormorant Garamond",serif;font-size:17.5px;line-height:1.45;color:var(--text);margin:10px auto 0;max-width:400px}
+  .b-accounts{display:flex;flex-direction:column;gap:14px;margin:20px auto 0;width:100%;max-width:380px}
+  .b-acct{position:relative;border:1px solid rgba(196,157,85,.6);border-radius:3px;padding:14px 18px 13px;background:rgba(255,255,255,.35)}
+  .b-acct::after{content:"";position:absolute;inset:3px;border:1px solid rgba(196,157,85,.25);border-radius:2px}
+  .b-acct .bank{font-family:"Great Vibes",cursive;font-size:29px;color:var(--green-ink);line-height:1.05}
+  .b-acct .type{font-size:9px;letter-spacing:.26em;text-transform:uppercase;color:var(--sage-dark);margin-top:2px}
+  .b-acct .num{font-family:"Cormorant Garamond",serif;font-size:25px;letter-spacing:.08em;margin:5px 0 6px}
+  .b-acct dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;text-align:left;width:max-content;margin:0 auto;font-size:11.5px}
+  .b-acct dt{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);padding-top:2px}
+  .b-thanks{font-family:"Great Vibes",cursive;font-size:30px;color:var(--green-ink);margin-top:18px}
+
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.2s!important}}
 </style>
 </head>
@@ -397,6 +417,16 @@
         <p class="caps"><span data-field="lugar"></span><br><span data-field="ciudad"></span></p>
       </div>
       <p class="quote seq" style="transition-delay:2s" data-field="frase"></p>
+    </article>
+    <article class="card back" id="back" hidden>
+      <svg class="frame" aria-hidden="true"></svg>
+      <svg class="leaves tr" data-art="corner" data-seed="37" viewBox="0 0 240 300" aria-hidden="true"></svg>
+      <svg class="leaves bl" data-art="corner" data-seed="71" viewBox="0 0 240 300" aria-hidden="true"></svg>
+      <svg class="b-sprig" data-art="sprig" data-seed="53" viewBox="0 0 240 46" aria-hidden="true"></svg>
+      <h2 class="b-title">Regalos</h2>
+      <p class="b-text" id="backText"></p>
+      <div class="b-accounts" id="backAccounts"></div>
+      <p class="b-thanks">¡Gracias por tu cariño!</p>
     </article>
     <a class="scroll-cue" href="#cuenta">Desliza<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 9l6 6 6-6"/></svg></a>
   </div>
@@ -557,6 +587,7 @@ const PRINT = params.has('imprimir');
 if (PRINT){
   document.body.classList.add('print'); document.body.classList.remove('locked');
   if (params.get('imprimir') === '5x7') document.body.classList.add('p57');
+  if (params.get('cara') === 'reverso'){ document.body.classList.add('reverso'); $('back').hidden = false; }
   $('main').classList.add('visible');
 }
 if (invitado) $('greet').innerHTML = PRINT ? `<span class="for">Invitación especial para</span><span class="guest">${esc(invitado).split(/\s*&amp;\s*/).join('<br>&amp; ')}</span>` : `Querido(s) ${esc(invitado)}`;
@@ -582,6 +613,10 @@ $('accounts').addEventListener('click', async e => {
   b.classList.add('ok'); b.querySelector('span').textContent = '¡Copiado!';
   setTimeout(() => { b.classList.remove('ok'); b.querySelector('span').textContent = 'Copiar número'; }, 1600);
 });
+$('backText').textContent = BODA.regalos;
+$('backAccounts').innerHTML = (BODA.cuentas || []).map(c => `
+  <div class="b-acct"><div class="bank">${esc(c.banco)}</div><div class="type">${esc(c.tipo)}</div><div class="num">${esc(c.numero)}</div>
+  <dl>${c.titular ? `<dt>Titular</dt><dd>${esc(c.titular)}</dd>` : ''}${c.cedula ? `<dt>Cédula</dt><dd>${esc(c.cedula)}</dd>` : ''}${c.correo ? `<dt>Correo</dt><dd>${esc(c.correo)}</dd>` : ''}</dl></div>`).join('');
 $('palette').innerHTML = BODA.coloresProhibidos.map(c => `<div class="swatch"><i style="background:${esc(c.color)}"></i><span>${esc(c.nombre)}</span></div>`).join('');
 if (!BODA.coloresProhibidos.length) document.querySelector('.palette-title').remove();
 
@@ -807,18 +842,20 @@ redrawLights(); addEventListener('resize', redrawLights);
 
 /* ---------- marco dorado ---------- */
 function drawFrame(){
-  const card = $('card'), svg = $('frame');
-  const W = card.clientWidth, H = card.clientHeight;
-  if (!W) return;
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  const m = W < 380 ? 14 : 20;
-  const path = (i, rr) => { const x0=i, y0=i, x1=W-i, y1=H-i;
-    return `M${x0+rr} ${y0} L${x1-rr} ${y0} A${rr} ${rr} 0 0 0 ${x1} ${y0+rr} L${x1} ${y1-rr} A${rr} ${rr} 0 0 0 ${x1-rr} ${y1} L${x0+rr} ${y1} A${rr} ${rr} 0 0 0 ${x0} ${y1-rr} L${x0} ${y0+rr} A${rr} ${rr} 0 0 0 ${x0+rr} ${y0} Z`; };
-  svg.innerHTML = `<defs><linearGradient id="goldLine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dcb96f"/><stop offset=".5" stop-color="#b48c46"/><stop offset="1" stop-color="#dcb96f"/></linearGradient></defs>
-    <path d="${path(m,16)}" fill="none" stroke="url(#goldLine)" stroke-width="1.3"/>
-    <path d="${path(m+6,12)}" fill="none" stroke="url(#goldLine)" stroke-width=".7" opacity=".75"/>`;
+  document.querySelectorAll('.card').forEach(card => {
+    const svg = card.querySelector('.frame');
+    const W = card.clientWidth, H = card.clientHeight;
+    if (!W || !svg) return;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const m = W < 380 ? 14 : 20;
+    const path = (i, rr) => { const x0=i, y0=i, x1=W-i, y1=H-i;
+      return `M${x0+rr} ${y0} L${x1-rr} ${y0} A${rr} ${rr} 0 0 0 ${x1} ${y0+rr} L${x1} ${y1-rr} A${rr} ${rr} 0 0 0 ${x1-rr} ${y1} L${x0+rr} ${y1} A${rr} ${rr} 0 0 0 ${x0} ${y1-rr} L${x0} ${y0+rr} A${rr} ${rr} 0 0 0 ${x0+rr} ${y0} Z`; };
+    svg.innerHTML = `<defs><linearGradient id="goldLine${card.id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dcb96f"/><stop offset=".5" stop-color="#b48c46"/><stop offset="1" stop-color="#dcb96f"/></linearGradient></defs>
+      <path d="${path(m,16)}" fill="none" stroke="url(#goldLine${card.id})" stroke-width="1.3"/>
+      <path d="${path(m+6,12)}" fill="none" stroke="url(#goldLine${card.id})" stroke-width=".7" opacity=".75"/>`;
+  });
 }
-new ResizeObserver(drawFrame).observe($('card'));
+document.querySelectorAll('.card').forEach(c => new ResizeObserver(drawFrame).observe(c));
 
 /* ---------- cuenta regresiva ---------- */
 const target = Date.parse(BODA.fecha);
